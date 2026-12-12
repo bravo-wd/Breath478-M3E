@@ -1,0 +1,3 @@
+-keep class com.m3e.breath478.BreathApplication { *; }
+-keep class com.m3e.breath478.MainActivity { *; }
+-keep class com.m3e.breath478.session.BreathSessionService { *; }

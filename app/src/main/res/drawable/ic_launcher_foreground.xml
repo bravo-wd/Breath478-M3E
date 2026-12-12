@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Material 3 Expressive 8-lobe Scallop in Orion Primary -->
+    <path
+        android:fillColor="#4C4ECD"
+        android:pathData="M81.69,48.91 C83.80,52.37 83.80,55.63 81.69,59.09 C79.98,61.89 77.95,66.79 77.18,69.98 C76.23,73.92 73.92,76.23 69.98,77.18 C66.79,77.95 61.89,79.98 59.09,81.69 C55.63,83.80 52.37,83.80 48.91,81.69 C46.11,79.98 41.21,77.95 38.02,77.18 C34.08,76.23 31.77,73.92 30.82,69.98 C30.05,66.79 28.02,61.89 26.31,59.09 C24.20,55.63 24.20,52.37 26.31,48.91 C28.02,46.11 30.05,41.21 30.82,38.02 C31.77,34.08 34.08,31.77 38.02,30.82 C41.21,30.05 46.11,28.02 48.91,26.31 C52.37,24.20 55.63,24.20 59.09,26.31 C61.89,28.02 66.79,30.05 69.98,30.82 C73.92,31.77 76.23,34.08 77.18,38.02 C77.95,41.21 79.98,46.11 81.69,48.91 Z" />
+
+    <!-- Pure white crescent moon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66.34,58.18 A14.20,14.20 0 1,1 51.72,40.82 A11.40,11.40 0 1,0 66.34,58.18 Z" />
+
+    <!-- Soft periwinkle 4-point sparkle -->
+    <path
+        android:fillColor="#C2C4FF"
+        android:pathData="M62.50,41.10 Q62.50,45.50 66.90,45.50 Q62.50,45.50 62.50,49.90 Q62.50,45.50 58.10,45.50 Q62.50,45.50 62.50,41.10 Z" />
+</vector>
