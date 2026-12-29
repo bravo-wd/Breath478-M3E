@@ -10,10 +10,10 @@
 ## Features
 
 - **4-7-8 Breathing Protocol**:
-  - Configurable cycles (`4 / 6 / 8 / 10`) and paces (`Fast 0.75x`, `Standard 1.0x`, `Slow 1.25x`) with optional 3-second countdown and screen dimming.
+  - Configurable cycles (`4 / 6 / 8 / 10`) and paces (`Fast 0.75x`, `Standard 1.0x`, `Slow 1.25x`) with optional 3-second countdown and dark-mode-only screen dimming.
   - `1.5s` quiet inter-cycle rest separation plus a crisp new-cycle double-tap lead-in so transitions between Exhale (`8s`) and the next Inhale (`4s`) are unmistakable without looking at the screen.
-  - Hollow wireframe morphing `BreathOrb` (zero solid fill) paired with serene wide-wavelength `CircularWavyProgressIndicator` (`60dp` wavelength).
-  - Nocturnal ultra-low-luminance Dark mode on the breathing page: outlined whisper buttons, muted phase contours (no harsh neon or bright fills), dimmed header crest, near-black canvas & cards, and dimmed idle navigation dock to prevent glare at night.
+  - Solid morphing M3E `BreathOrb` in Light mode paired with serene wide-wavelength `CircularWavyProgressIndicator` (`60dp` wavelength), keeping daytime screen brightness untouched.
+  - Nocturnal ultra-low-luminance Dark mode on the breathing page: hollow wireframe morphing `BreathOrb` (zero solid fill), outlined whisper buttons, muted phase contours (no harsh neon or bright fills), dimmed header crest, near-black canvas & cards, dimmed idle navigation dock, and optional hardware screen dimming to prevent glare at night.
 - **Flagship X-Axis LRA Haptics Engine**:
   - Two distinct choreographies tuned for linear actuators: **Tidal Wave (潮汐连续)** — unbroken smooth inhale swell + receding bell-ripple exhale, and **Taptic Pulse (律动微脉)** — sculpted decelerating micro-pulses.
   - Multi-tier capability engine supporting Android 16 `BasicEnvelopeBuilder` hardware envelopes (`ENVELOPE`), 255-level high-resolution continuous waveforms (`HD_WAVE`), and `BASIC` fallback, plus optional soft `7s` Hold micro-pulses and `USAGE_ALARM` bypass for Silent mode.

@@ -76,6 +76,7 @@ import com.m3e.breath478.haptics.TouchHaptics
 import com.m3e.breath478.session.SessionStatus
 import com.m3e.breath478.session.SessionUi
 import com.m3e.breath478.ui.components.CtaButton
+import com.m3e.breath478.ui.components.MorphShape
 import com.m3e.breath478.ui.components.PageHeader
 import com.m3e.breath478.ui.theme.LocalStrings
 import com.m3e.breath478.ui.theme.PulseCurveShapes
@@ -531,8 +532,28 @@ private fun BreathOrb(
 
     val colorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val ringColor by animateColorAsState(targetRingColor, animationSpec = colorSpec, label = "orb_ring")
-    val labelColor = if (isDark) cs.onSurface.copy(alpha = 0.56f) else cs.onSurface
-    val digitsColor = if (isDark) ringColor.copy(alpha = 0.64f) else ringColor
+    val targetLightOrbColor = when (session.status) {
+        SessionStatus.IDLE, SessionStatus.FINISHED -> cs.primaryContainer
+        SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
+            BreathPhase.INHALE -> cs.primaryContainer
+            BreathPhase.HOLD -> cs.tertiaryContainer
+            BreathPhase.EXHALE -> cs.secondaryContainer
+            BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.surfaceContainerHigh
+        }
+    }
+    val targetLightTextColor = when (session.status) {
+        SessionStatus.IDLE, SessionStatus.FINISHED -> cs.onPrimaryContainer
+        SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
+            BreathPhase.INHALE -> cs.onPrimaryContainer
+            BreathPhase.HOLD -> cs.onTertiaryContainer
+            BreathPhase.EXHALE -> cs.onSecondaryContainer
+            BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.onSurface
+        }
+    }
+    val lightOrbColor by animateColorAsState(targetLightOrbColor, animationSpec = colorSpec, label = "orb_fill")
+    val lightTextColor by animateColorAsState(targetLightTextColor, animationSpec = colorSpec, label = "orb_fg")
+    val labelColor = if (isDark) cs.onSurface.copy(alpha = 0.56f) else lightTextColor
+    val digitsColor = if (isDark) ringColor.copy(alpha = 0.64f) else lightTextColor
 
     val morph = remember(fromIndex, toIndex, polygons) {
         Morph(polygons[fromIndex % polygons.size], polygons[toIndex % polygons.size])
@@ -554,37 +575,50 @@ private fun BreathOrb(
             progress = progressProvider,
             modifier = Modifier.fillMaxSize(),
             color = ringColor,
-            trackColor = cs.onSurface.copy(alpha = if (isDark) 0.05f else 0.10f),
+            trackColor = cs.onSurface.copy(alpha = if (isDark) 0.05f else 0.12f),
             wavelength = 60.dp,
             waveSpeed = 14.dp
         )
 
-        // Hollow morphing wireframe contour with faint inner echo ring (zero fill)
-        Canvas(
-            modifier = Modifier
-                .size(216.dp)
-                .graphicsLayer {
-                    val s = scaleAnim.value
-                    scaleX = s
-                    scaleY = s
-                }
-        ) {
-            val p = morph.toPath(morphProg.value)
-            p.transform(Matrix().apply { setScale(size.width, size.height) })
-            val composePath = p.asComposePath()
+        if (isDark) {
+            // Hollow morphing wireframe contour with faint inner echo ring (zero fill)
+            Canvas(
+                modifier = Modifier
+                    .size(216.dp)
+                    .graphicsLayer {
+                        val s = scaleAnim.value
+                        scaleX = s
+                        scaleY = s
+                    }
+            ) {
+                val p = morph.toPath(morphProg.value)
+                p.transform(Matrix().apply { setScale(size.width, size.height) })
+                val composePath = p.asComposePath()
 
-            drawPath(
-                path = composePath,
-                color = ringColor,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-            scale(scaleX = 0.82f, scaleY = 0.82f, pivot = center) {
                 drawPath(
                     path = composePath,
-                    color = ringColor.copy(alpha = ringColor.alpha * 0.36f),
-                    style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = ringColor,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
+                scale(scaleX = 0.82f, scaleY = 0.82f, pivot = center) {
+                    drawPath(
+                        path = composePath,
+                        color = ringColor.copy(alpha = ringColor.alpha * 0.36f),
+                        style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
             }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(216.dp)
+                    .graphicsLayer {
+                        val s = scaleAnim.value
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .background(lightOrbColor, MorphShape(morph, morphProg.value))
+            )
         }
 
         Column(

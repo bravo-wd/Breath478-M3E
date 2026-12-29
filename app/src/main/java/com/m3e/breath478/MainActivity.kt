@@ -162,7 +162,8 @@ private fun BreathAppShell(
     val bypassSilent by BreathStore.bypassSilent.collectAsState()
     val themeMode by BreathStore.themeMode.collectAsState()
     val isOled by BreathStore.isOled.collectAsState()
-    val isOledActive = isOled && !MaterialTheme.colorScheme.isLight
+    val isDarkTheme = !MaterialTheme.colorScheme.isLight
+    val isOledActive = isOled && isDarkTheme
     val colorSeed by BreathStore.colorSeed.collectAsState()
     val appLanguage by BreathStore.appLanguage.collectAsState()
     val uiHaptics by BreathStore.uiHaptics.collectAsState()
@@ -197,10 +198,12 @@ private fun BreathAppShell(
 
     val isSessionActive = session.status == SessionStatus.RUNNING || session.status == SessionStatus.PAUSED
 
-    // Keep screen awake & optionally dim while session is active; restore immediately on end or dispose.
-    DisposableEffect(isSessionActive, dimScreen, activity, view) {
+    val shouldDimScreen = isSessionActive && dimScreen && isDarkTheme
+
+    // Keep screen awake while session is active; dim screen brightness only in Dark mode.
+    DisposableEffect(isSessionActive, shouldDimScreen, activity, view) {
         view.keepScreenOn = isSessionActive
-        activity?.let { WindowPrefs.setDim(it, isSessionActive && dimScreen) }
+        activity?.let { WindowPrefs.setDim(it, shouldDimScreen) }
         onDispose {
             view.keepScreenOn = false
             activity?.let { WindowPrefs.setDim(it, false) }
