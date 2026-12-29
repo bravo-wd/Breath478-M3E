@@ -229,6 +229,16 @@ private fun BreathAppShell(
 
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val activePage by remember { derivedStateOf { pagerState.currentPage } }
+    val isNightSanctuary = activePage == 0 && !MaterialTheme.colorScheme.isLight
+    val scaffoldContainerColor by animateColorAsState(
+        targetValue = if (isNightSanctuary) {
+            if (isOledActive) Color.Black else Color(0xFF08080C)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "scaffold_bg"
+    )
 
     val hideProgress by animateFloatAsState(
         targetValue = if (isSessionActive) 1f else 0f,
@@ -243,7 +253,7 @@ private fun BreathAppShell(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = scaffoldContainerColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
@@ -376,6 +386,7 @@ private fun BreathAppShell(
                         (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 2f)
                     },
                     isOledActive = isOledActive,
+                    isNightSanctuary = isNightSanctuary,
                     onSelectPage = { target ->
                         TouchHaptics.navClick(context)
                         scope.launch { pagerState.animateScrollToPage(target) }
@@ -406,6 +417,7 @@ private fun OrionPillNavDock(
     activePage: Int,
     pagePosition: () -> Float,
     isOledActive: Boolean,
+    isNightSanctuary: Boolean,
     onSelectPage: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -419,14 +431,31 @@ private fun OrionPillNavDock(
         )
     }
     val fxColor = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val dockColor by animateColorAsState(
+        targetValue = when {
+            isNightSanctuary && isOledActive -> Color.Black
+            isNightSanctuary -> Color(0xFF0D0D12)
+            isOledActive -> Color.Black
+            else -> cs.surfaceContainerHigh
+        },
+        animationSpec = fxColor,
+        label = "dock_bg"
+    )
+    val indicatorColor by animateColorAsState(
+        targetValue = if (isNightSanctuary) cs.primary.copy(alpha = 0.10f) else cs.secondaryContainer,
+        animationSpec = fxColor,
+        label = "dock_ind"
+    )
 
     Surface(
         shape = CircleShape,
-        color = if (isOledActive) Color.Black else cs.surfaceContainerHigh,
-        shadowElevation = if (isOledActive) 0.dp else 6.dp,
-        border = if (isOledActive) {
-            BorderStroke(1.dp, cs.outline.copy(alpha = 0.5f))
-        } else null,
+        color = dockColor,
+        shadowElevation = if (isOledActive || isNightSanctuary) 0.dp else 6.dp,
+        border = when {
+            isNightSanctuary -> BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.20f))
+            isOledActive -> BorderStroke(1.dp, cs.outline.copy(alpha = 0.5f))
+            else -> null
+        },
         modifier = modifier.width(276.dp)
     ) {
         Box(
@@ -441,7 +470,7 @@ private fun OrionPillNavDock(
                     .fillMaxHeight()
                     .graphicsLayer { translationX = pagePosition() * size.width }
                     .clip(CircleShape)
-                    .background(cs.secondaryContainer)
+                    .background(indicatorColor)
             )
 
             Row(
@@ -451,7 +480,12 @@ private fun OrionPillNavDock(
                 tabs.forEach { tab ->
                     val selected = activePage == tab.index
                     val fg by animateColorAsState(
-                        targetValue = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
+                        targetValue = when {
+                            isNightSanctuary && selected -> cs.primary.copy(alpha = 0.72f)
+                            isNightSanctuary -> cs.onSurfaceVariant.copy(alpha = 0.44f)
+                            selected -> cs.onSecondaryContainer
+                            else -> cs.onSurfaceVariant
+                        },
                         animationSpec = fxColor,
                         label = "pill_fg"
                     )

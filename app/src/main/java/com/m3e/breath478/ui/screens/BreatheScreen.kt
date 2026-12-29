@@ -1,5 +1,6 @@
 package com.m3e.breath478.ui.screens
 
+import android.graphics.Matrix
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +20,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -30,6 +34,8 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,21 +56,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.toPath
 import com.m3e.breath478.data.BreathPace
 import com.m3e.breath478.data.BreathPhase
 import com.m3e.breath478.haptics.TouchHaptics
 import com.m3e.breath478.session.SessionStatus
 import com.m3e.breath478.session.SessionUi
 import com.m3e.breath478.ui.components.CtaButton
-import com.m3e.breath478.ui.components.MorphShape
 import com.m3e.breath478.ui.components.PageHeader
 import com.m3e.breath478.ui.theme.LocalStrings
 import com.m3e.breath478.ui.theme.PulseCurveShapes
+import com.m3e.breath478.ui.theme.isLight
+
+private val NightCardDark = Color(0xFF0B0B10)
+private val NightPrimaryFillOled = Color(0xFF050508)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -84,6 +103,7 @@ fun BreatheScreen(
     val context = LocalContext.current
     val strings = LocalStrings.current
     val cs = MaterialTheme.colorScheme
+    val isDark = !cs.isLight
     val headerShapes = remember { listOf(MaterialShapes.Cookie9Sided, MaterialShapes.SoftBurst) }
 
     val isSessionActive = session.status == SessionStatus.RUNNING || session.status == SessionStatus.PAUSED
@@ -96,29 +116,57 @@ fun BreatheScreen(
             .padding(bottom = if (isSessionActive) 24.dp else 76.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PageHeader(
-            title = strings.appTitle,
-            crestShapes = headerShapes,
-            crestIndex = crestIndex,
-            crestIcon = Icons.Rounded.Air,
-            trailingAction = {
-                if (isSessionActive) {
-                    val curCycle = (session.position.cycleIndex + 1).coerceIn(1, session.plan.cycles)
-                    Surface(
-                        shape = CircleShape,
-                        color = cs.surfaceContainerHigh
-                    ) {
-                        Text(
-                            text = strings.cycleProgress(curCycle, session.plan.cycles),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = cs.onSurface,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+        if (isDark) {
+            NightPageHeader(
+                title = strings.appTitle,
+                crestShapes = headerShapes,
+                crestIndex = crestIndex,
+                crestIcon = Icons.Rounded.Air,
+                dimmedForSession = isSessionActive,
+                trailingAction = {
+                    if (isSessionActive) {
+                        val curCycle = (session.position.cycleIndex + 1).coerceIn(1, session.plan.cycles)
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.22f))
+                        ) {
+                            Text(
+                                text = strings.cycleProgress(curCycle, session.plan.cycles),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = cs.onSurface.copy(alpha = 0.50f),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
-            }
-        )
+            )
+        } else {
+            PageHeader(
+                title = strings.appTitle,
+                crestShapes = headerShapes,
+                crestIndex = crestIndex,
+                crestIcon = Icons.Rounded.Air,
+                trailingAction = {
+                    if (isSessionActive) {
+                        val curCycle = (session.position.cycleIndex + 1).coerceIn(1, session.plan.cycles)
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.surfaceContainerHigh
+                        ) {
+                            Text(
+                                text = strings.cycleProgress(curCycle, session.plan.cycles),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = cs.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            )
+        }
 
         Spacer(Modifier.weight(1f))
 
@@ -175,19 +223,22 @@ fun BreatheScreen(
                         .padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CtaButton(
+                    NightBreathButton(
                         text = if (session.status == SessionStatus.RUNNING) strings.btnPause else strings.btnResume,
                         icon = if (session.status == SessionStatus.RUNNING) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        isOledActive = isOledActive,
+                        secondary = false,
                         onClick = {
                             TouchHaptics.navClick(context)
                             if (session.status == SessionStatus.RUNNING) onPause() else onResume()
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    CtaButton(
+                    NightBreathButton(
                         text = strings.btnStop,
                         icon = Icons.Rounded.Stop,
-                        tonal = true,
+                        isOledActive = isOledActive,
+                        secondary = true,
                         onClick = {
                             TouchHaptics.longPressConfirm(context)
                             onStop()
@@ -199,12 +250,20 @@ fun BreatheScreen(
 
             SessionStatus.FINISHED -> {
                 val summary = session.lastSummary
+                val cardBg = when {
+                    isDark && isOledActive -> Color.Black
+                    isDark -> NightCardDark
+                    else -> cs.surfaceContainerHigh
+                }
+                val cardBorder = when {
+                    isDark -> BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.18f))
+                    isOledActive -> BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.4f))
+                    else -> null
+                }
                 Surface(
                     shape = PulseCurveShapes.CardRound,
-                    color = cs.surfaceContainerHigh,
-                    border = if (isOledActive) {
-                        BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.4f))
-                    } else null,
+                    color = cardBg,
+                    border = cardBorder,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -221,13 +280,13 @@ fun BreatheScreen(
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = cs.primary,
+                                tint = if (isDark) cs.primary.copy(alpha = 0.62f) else cs.primary,
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(
                                 text = strings.summaryTitle,
                                 style = MaterialTheme.typography.titleMediumEmphasized,
-                                color = cs.onSurface
+                                color = if (isDark) cs.onSurface.copy(alpha = 0.70f) else cs.onSurface
                             )
                         }
 
@@ -239,19 +298,21 @@ fun BreatheScreen(
                                 Text(
                                     text = strings.summaryCycles(summary.cyclesCompleted),
                                     style = MaterialTheme.typography.titleSmallEmphasized,
-                                    color = cs.primary
+                                    color = if (isDark) cs.primary.copy(alpha = 0.64f) else cs.primary
                                 )
                                 Text(
                                     text = formatDurationMmSs(summary.durationMs),
                                     style = MaterialTheme.typography.titleSmallEmphasized,
-                                    color = cs.onSurfaceVariant
+                                    color = if (isDark) cs.onSurfaceVariant.copy(alpha = 0.56f) else cs.onSurfaceVariant
                                 )
                             }
                         }
 
-                        CtaButton(
+                        NightBreathButton(
                             text = strings.btnAgain,
                             icon = Icons.Rounded.Refresh,
+                            isOledActive = isOledActive,
+                            secondary = false,
                             onClick = {
                                 TouchHaptics.navClick(context)
                                 onReset()
@@ -267,12 +328,92 @@ fun BreatheScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+private fun NightPageHeader(
+    title: String,
+    crestShapes: List<RoundedPolygon>,
+    crestIndex: Int,
+    crestIcon: ImageVector,
+    dimmedForSession: Boolean,
+    trailingAction: (@Composable () -> Unit)? = null
+) {
+    val cs = MaterialTheme.colorScheme
+    val safeIndex = crestIndex.coerceIn(0, (crestShapes.size - 1).coerceAtLeast(0))
+    var from by remember { mutableIntStateOf(safeIndex) }
+    var to by remember { mutableIntStateOf(safeIndex) }
+    val prog = remember { Animatable(1f) }
+    val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+
+    LaunchedEffect(safeIndex) {
+        if (safeIndex != to) {
+            from = to
+            to = safeIndex
+            prog.snapTo(0f)
+            prog.animateTo(1f, spec)
+        }
+    }
+
+    val morph = remember(from, to, crestShapes) {
+        Morph(crestShapes[from % crestShapes.size], crestShapes[to % crestShapes.size])
+    }
+    val strokeAlpha = if (dimmedForSession) 0.26f else 0.42f
+    val textAlpha = if (dimmedForSession) 0.38f else 0.62f
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        rotationZ = (to + prog.value - 1f) * 90f
+                    }
+            ) {
+                val p = morph.toPath(prog.value)
+                p.transform(Matrix().apply { setScale(size.width, size.height) })
+                drawPath(
+                    path = p.asComposePath(),
+                    color = cs.primary.copy(alpha = strokeAlpha),
+                    style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+            Icon(
+                imageVector = crestIcon,
+                contentDescription = null,
+                tint = cs.primary.copy(alpha = textAlpha),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            color = cs.onSurface.copy(alpha = textAlpha),
+            maxLines = 1,
+            modifier = Modifier.weight(1f)
+        )
+
+        trailingAction?.invoke()
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 private fun BreathOrb(
     session: SessionUi,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
     val cs = MaterialTheme.colorScheme
+    val isDark = !cs.isLight
 
     val polygons = remember {
         listOf(
@@ -365,38 +506,33 @@ private fun BreathOrb(
         }
     }
 
-    val targetOrbColor = when (session.status) {
-        SessionStatus.IDLE, SessionStatus.FINISHED -> cs.primaryContainer
-        SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
-            BreathPhase.INHALE -> cs.primaryContainer
-            BreathPhase.HOLD -> cs.tertiaryContainer
-            BreathPhase.EXHALE -> cs.secondaryContainer
-            BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.surfaceContainerHigh
+    // In Dark mode keep every phase muted and glare-free (no harsh #C0C1FF or neon #D6FF94)
+    val targetRingColor = if (isDark) {
+        when (session.status) {
+            SessionStatus.IDLE, SessionStatus.FINISHED -> cs.primary.copy(alpha = 0.46f)
+            SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
+                BreathPhase.INHALE -> cs.primary.copy(alpha = 0.46f)
+                BreathPhase.HOLD -> cs.secondary.copy(alpha = 0.44f)
+                BreathPhase.EXHALE -> cs.secondary.copy(alpha = 0.36f)
+                BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.onSurface.copy(alpha = 0.30f)
+            }
         }
-    }
-    val targetTextColor = when (session.status) {
-        SessionStatus.IDLE, SessionStatus.FINISHED -> cs.onPrimaryContainer
-        SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
-            BreathPhase.INHALE -> cs.onPrimaryContainer
-            BreathPhase.HOLD -> cs.onTertiaryContainer
-            BreathPhase.EXHALE -> cs.onSecondaryContainer
-            BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.onSurface
-        }
-    }
-    val targetRingColor = when (session.status) {
-        SessionStatus.IDLE, SessionStatus.FINISHED -> cs.primary
-        SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
-            BreathPhase.INHALE -> cs.primary
-            BreathPhase.HOLD -> cs.tertiary
-            BreathPhase.EXHALE -> cs.secondary
-            BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.primary
+    } else {
+        when (session.status) {
+            SessionStatus.IDLE, SessionStatus.FINISHED -> cs.primary
+            SessionStatus.RUNNING, SessionStatus.PAUSED -> when (phase) {
+                BreathPhase.INHALE -> cs.primary
+                BreathPhase.HOLD -> cs.tertiary
+                BreathPhase.EXHALE -> cs.secondary
+                BreathPhase.PREPARE, BreathPhase.REST, BreathPhase.DONE -> cs.primary
+            }
         }
     }
 
     val colorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val orbColor by animateColorAsState(targetOrbColor, animationSpec = colorSpec, label = "orb_bg")
-    val textColor by animateColorAsState(targetTextColor, animationSpec = colorSpec, label = "orb_fg")
     val ringColor by animateColorAsState(targetRingColor, animationSpec = colorSpec, label = "orb_ring")
+    val labelColor = if (isDark) cs.onSurface.copy(alpha = 0.56f) else cs.onSurface
+    val digitsColor = if (isDark) ringColor.copy(alpha = 0.64f) else ringColor
 
     val morph = remember(fromIndex, toIndex, polygons) {
         Morph(polygons[fromIndex % polygons.size], polygons[toIndex % polygons.size])
@@ -418,12 +554,13 @@ private fun BreathOrb(
             progress = progressProvider,
             modifier = Modifier.fillMaxSize(),
             color = ringColor,
-            trackColor = cs.onSurface.copy(alpha = 0.10f),
+            trackColor = cs.onSurface.copy(alpha = if (isDark) 0.05f else 0.10f),
             wavelength = 60.dp,
             waveSpeed = 14.dp
         )
 
-        Box(
+        // Hollow morphing wireframe contour with faint inner echo ring (zero fill)
+        Canvas(
             modifier = Modifier
                 .size(216.dp)
                 .graphicsLayer {
@@ -431,8 +568,24 @@ private fun BreathOrb(
                     scaleX = s
                     scaleY = s
                 }
-                .background(orbColor, MorphShape(morph, morphProg.value))
-        )
+        ) {
+            val p = morph.toPath(morphProg.value)
+            p.transform(Matrix().apply { setScale(size.width, size.height) })
+            val composePath = p.asComposePath()
+
+            drawPath(
+                path = composePath,
+                color = ringColor,
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+            scale(scaleX = 0.82f, scaleY = 0.82f, pivot = center) {
+                drawPath(
+                    path = composePath,
+                    color = ringColor.copy(alpha = ringColor.alpha * 0.36f),
+                    style = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+        }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,14 +599,14 @@ private fun BreathOrb(
             Text(
                 text = topLabel,
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                color = textColor
+                color = labelColor
             )
             if (session.status == SessionStatus.RUNNING || session.status == SessionStatus.PAUSED) {
                 Text(
                     text = "${session.position.countdownSeconds}",
                     style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor
+                    fontWeight = if (isDark) FontWeight.Medium else FontWeight.Bold,
+                    color = digitsColor
                 )
             }
         }
@@ -468,6 +621,7 @@ private fun CycleDotsRow(
     allCompleted: Boolean
 ) {
     val cs = MaterialTheme.colorScheme
+    val isDark = !cs.isLight
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -481,10 +635,18 @@ private fun CycleDotsRow(
                 label = "dot_w"
             )
             val color by animateColorAsState(
-                targetValue = when {
-                    isCurrent -> cs.primary
-                    isDone -> cs.primary.copy(alpha = 0.72f)
-                    else -> cs.onSurface.copy(alpha = 0.16f)
+                targetValue = if (isDark) {
+                    when {
+                        isCurrent -> cs.primary.copy(alpha = 0.50f)
+                        isDone -> cs.primary.copy(alpha = 0.26f)
+                        else -> cs.onSurface.copy(alpha = 0.08f)
+                    }
+                } else {
+                    when {
+                        isCurrent -> cs.primary
+                        isDone -> cs.primary.copy(alpha = 0.72f)
+                        else -> cs.onSurface.copy(alpha = 0.16f)
+                    }
                 },
                 animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "dot_c"
@@ -502,6 +664,74 @@ private fun CycleDotsRow(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+private fun NightBreathButton(
+    text: String,
+    icon: ImageVector,
+    isOledActive: Boolean,
+    secondary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    if (cs.isLight) {
+        CtaButton(
+            text = text,
+            icon = icon,
+            tonal = secondary,
+            onClick = onClick,
+            modifier = modifier
+        )
+        return
+    }
+
+    val h = ButtonDefaults.MediumContainerHeight
+    val containerColor = when {
+        secondary -> Color.Transparent
+        isOledActive -> NightPrimaryFillOled
+        else -> cs.primary.copy(alpha = 0.07f)
+    }
+    val contentColor = if (secondary) {
+        cs.onSurfaceVariant.copy(alpha = 0.60f)
+    } else {
+        cs.primary.copy(alpha = 0.74f)
+    }
+    val borderColor = if (secondary) {
+        cs.outlineVariant.copy(alpha = 0.24f)
+    } else {
+        cs.primary.copy(alpha = 0.34f)
+    }
+
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(h),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor
+        ),
+        border = BorderStroke(1.dp, borderColor),
+        contentPadding = ButtonDefaults.contentPaddingFor(h),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = h)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.iconSizeFor(h))
+        )
+        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(h)))
+        Text(
+            text = text,
+            style = ButtonDefaults.textStyleFor(h),
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 private fun IdleControlsCard(
     selectedCycles: Int,
     selectedPace: BreathPace,
@@ -513,14 +743,31 @@ private fun IdleControlsCard(
 ) {
     val strings = LocalStrings.current
     val cs = MaterialTheme.colorScheme
+    val isDark = !cs.isLight
     val cycleOptions = remember { listOf(4, 6, 8, 10) }
+
+    val cardBg = when {
+        isDark && isOledActive -> Color.Black
+        isDark -> NightCardDark
+        else -> cs.surfaceContainerHigh
+    }
+    val cardBorder = when {
+        isDark -> BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.18f))
+        isOledActive -> BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.4f))
+        else -> null
+    }
+    val labelColor = if (isDark) cs.onSurfaceVariant.copy(alpha = 0.54f) else cs.onSurfaceVariant
+    val nightToggleColors = ToggleButtonDefaults.toggleButtonColors(
+        containerColor = Color.Transparent,
+        contentColor = cs.onSurfaceVariant.copy(alpha = 0.52f),
+        checkedContainerColor = cs.primary.copy(alpha = 0.11f),
+        checkedContentColor = cs.primary.copy(alpha = 0.76f)
+    )
 
     Surface(
         shape = PulseCurveShapes.CardRound,
-        color = cs.surfaceContainerHigh,
-        border = if (isOledActive) {
-            BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.4f))
-        } else null,
+        color = cardBg,
+        border = cardBorder,
         modifier = modifier
     ) {
         Column(
@@ -534,7 +781,7 @@ private fun IdleControlsCard(
                 Text(
                     text = strings.labelCycles,
                     style = MaterialTheme.typography.labelLarge,
-                    color = cs.onSurfaceVariant,
+                    color = labelColor,
                     modifier = Modifier.width(42.dp)
                 )
                 Row(
@@ -551,6 +798,13 @@ private fun IdleControlsCard(
                                 cycleOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
+                            colors = if (isDark) nightToggleColors else ToggleButtonDefaults.toggleButtonColors(),
+                            border = if (isDark) {
+                                BorderStroke(
+                                    1.dp,
+                                    if (checked) cs.primary.copy(alpha = 0.36f) else cs.outlineVariant.copy(alpha = 0.18f)
+                                )
+                            } else null,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
@@ -571,7 +825,7 @@ private fun IdleControlsCard(
                 Text(
                     text = strings.labelPace,
                     style = MaterialTheme.typography.labelLarge,
-                    color = cs.onSurfaceVariant,
+                    color = labelColor,
                     modifier = Modifier.width(42.dp)
                 )
                 Row(
@@ -588,6 +842,13 @@ private fun IdleControlsCard(
                                 BreathPace.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
+                            colors = if (isDark) nightToggleColors else ToggleButtonDefaults.toggleButtonColors(),
+                            border = if (isDark) {
+                                BorderStroke(
+                                    1.dp,
+                                    if (checked) cs.primary.copy(alpha = 0.36f) else cs.outlineVariant.copy(alpha = 0.18f)
+                                )
+                            } else null,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(
@@ -603,9 +864,11 @@ private fun IdleControlsCard(
 
             Spacer(Modifier.height(2.dp))
 
-            CtaButton(
+            NightBreathButton(
                 text = strings.btnStart,
                 icon = Icons.Rounded.PlayArrow,
+                isOledActive = isOledActive,
+                secondary = false,
                 onClick = onStart
             )
         }
