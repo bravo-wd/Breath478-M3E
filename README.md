@@ -65,6 +65,8 @@ To install a debug build on a connected Android device:
 
 Pre-built signed APKs are available on the [Releases](https://github.com/bravo-wd/Breath478-M3E/releases) page.
 
+> **Consistent Release Signing**: Official GitHub Releases from `v1.3.2` onward are signed with a persistent production signing certificate stored in GitHub Actions Secrets, so future versions install directly as in-place upgrades. Local clones without `signing.properties` or signing environment variables fall back to debug signing.
+
 ## License
 
 Licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,11 +18,55 @@ android {
         applicationId = "com.m3e.breath478"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.3.2"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    val signingPropsFile = rootProject.file("signing.properties")
+    val signingProps = Properties().apply {
+        if (signingPropsFile.isFile) {
+            signingPropsFile.inputStream().use { load(it) }
+        }
+    }
+
+    val releaseStorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+        ?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+    val releaseStoreFile = releaseStorePath?.let { path ->
+        val f = File(path)
+        if (f.isAbsolute) f else rootProject.file(path)
+    }
+    val releaseStorePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+        ?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+    val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+        ?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+    val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+        ?.takeIf { it.isNotBlank() }
+        ?: signingProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+
+    val hasReleaseSigning = releaseStoreFile != null &&
+        releaseStoreFile.isFile &&
+        releaseStorePassword != null &&
+        releaseKeyAlias != null &&
+        releaseKeyPassword != null
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
     }
 
@@ -28,7 +74,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
